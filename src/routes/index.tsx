@@ -3,7 +3,7 @@ import RootLayout from "./rootLayout";
 import ScheduleCanvasPage from "../pages/schedule/ScheduleCanvasPage";
 import DoctorManagementPage from "../pages/doctor/DoctorManagementPage";
 import TimeSlotTemplatePage from "../pages/timeslot/TimeSlotTemplatePage";
-import { scheduleLoader } from "./loaders";
+import { doctorLoader, scheduleLoader, timeSlotLoader } from "./loaders";
 
 // 💡 建立企業級 Data Mode 路由表
 export const router = createBrowserRouter([
@@ -19,10 +19,12 @@ export const router = createBrowserRouter([
       {
         path: "doctors",
         element: <DoctorManagementPage />,
+        loader: doctorLoader,
       },
       {
         path: "timeslots",
         element: <TimeSlotTemplatePage />,
+        loader: timeSlotLoader,
       },
     ],
   },

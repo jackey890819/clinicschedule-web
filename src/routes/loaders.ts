@@ -1,6 +1,10 @@
 import type { LoaderFunction } from "react-router";
 import { scheduleApi } from "../api/scheduleApi";
 import type { ScheduleDto } from "../types/schedule";
+import { doctorApi } from "../api/doctorApi";
+import type { DoctorDto } from "../types/doctor";
+import { timeSlotApi } from "../api/timeSlotApi";
+import type { TimeSlotDto } from "../types/timeSlot";
 
 export interface ScheduleLoaderData {
   schedules: ScheduleDto[];
@@ -25,8 +29,26 @@ export const scheduleLoader: LoaderFunction = async ({
     return { schedules, startDate, endDate };
   } catch (error) {
     console.error(error);
-    
+
     // 即使後端噴錯（Axios 攔截器已處理警告），這裡依然回傳空陣列防止前端頁面大崩潰
     return { schedules: [], startDate, endDate };
+  }
+};
+
+export const doctorLoader: LoaderFunction = async (): Promise<DoctorDto[]> => {
+  try {
+    return await doctorApi.getDoctors();
+  } catch {
+    return [];
+  }
+};
+
+export const timeSlotLoader: LoaderFunction = async (): Promise<
+  TimeSlotDto[]
+> => {
+  try {
+    return await timeSlotApi.getTimeSlots();
+  } catch {
+    return [];
   }
 };
