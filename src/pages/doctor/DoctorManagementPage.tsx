@@ -11,8 +11,15 @@ import {
   Tag,
   Space,
   Typography,
+  Popconfirm,
+  App,
 } from "antd";
-import { PlusOutlined, UserOutlined } from "@ant-design/icons";
+import {
+  PlusOutlined,
+  UserOutlined,
+  EditOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import type { DoctorDto } from "../../types/doctor";
 import { doctorApi } from "../../api/doctorApi";
 
@@ -21,10 +28,67 @@ const { Title } = Typography;
 const DoctorManagementPage: React.FC = () => {
   const doctors = useLoaderData<DoctorDto[]>();
   const navigate = useNavigate();
+  const { message } = App.useApp();
+
+  // 控制 Modal 的狀態
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDoctor, setEditingDoctor] = useState<DoctorDto | null>(null); // 💡 用來判斷是「新增」還是「編輯」
   const [form] = Form.useForm();
 
-  // 欄位定義
+  // 點擊「編輯」按鈕
+  const openEditModal = (doctor: DoctorDto) => {
+    setEditingDoctor(doctor);
+    form.setFieldsValue(doctor); // 💡 自動把當前醫師資料填入表單
+    setIsModalOpen(true);
+  };
+
+  // 點擊「新增」按鈕
+  const openCreateModal = () => {
+    setEditingDoctor(null);
+    form.resetFields(); // 清空表單
+    setIsModalOpen(true);
+  };
+
+  // 處理刪除（解雇）
+  const handleDelete = async (id: string) => {
+    await doctorApi.deleteDoctor(id);
+    message.success("醫師資料已成功解雇（軟刪除）");
+    navigate("/doctors"); // 刷新畫面資料
+  };
+
+  // 表單送出（整合新增與修改）
+  const handleFormSubmit = async (values: any) => {
+    try {
+      if (editingDoctor) {
+        // 執行修改
+        await doctorApi.updateDoctor(editingDoctor.id, {
+          name: values.name,
+          title: values.title,
+          specialty: values.specialty || null,
+          maxNightShifts: values.maxNightShifts,
+          isActive: editingDoctor.isActive, // 維持原狀態
+        });
+        message.success("醫師資料修改成功！");
+      } else {
+        // 執行新增
+        await doctorApi.createDoctor({
+          name: values.name,
+          title: values.title,
+          specialty: values.specialty || null,
+          maxNightShifts: values.maxNightShifts,
+        });
+        message.success("新醫師建立成功！");
+      }
+
+      setIsModalOpen(false);
+      form.resetFields();
+      navigate("/doctors"); // 觸發 loader 刷新
+    } catch (error) {
+      console.error(error);
+      // 錯誤由 Axios 攔截器處理
+    }
+  };
+
   const columns = [
     {
       title: "姓名",
@@ -65,19 +129,34 @@ const DoctorManagementPage: React.FC = () => {
           <Tag color="error">離職</Tag>
         ),
     },
+    {
+      title: "操作",
+      key: "action",
+      render: (_: any, record: DoctorDto) => (
+        <Space size="middle">
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            onClick={() => openEditModal(record)}
+          >
+            編輯
+          </Button>
+          <Popconfirm
+            title="確定要解雇這位醫師嗎？"
+            description="解雇後該醫師將不再參與未來的自動排班流程。"
+            onConfirm={() => handleDelete(record.id)}
+            okText="確定"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+          >
+            <Button type="text" danger icon={<DeleteOutlined />}>
+              解雇
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
   ];
-
-  const handleCreateDoctor = async (values: any) => {
-    await doctorApi.createDoctor({
-      name: values.name,
-      title: values.title,
-      specialty: values.specialty || null,
-      maxNightShifts: values.maxNightShifts,
-    });
-    setIsModalOpen(false);
-    form.resetFields();
-    navigate("/doctors"); // 刷新路由資料
-  };
 
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
@@ -94,7 +173,7 @@ const DoctorManagementPage: React.FC = () => {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => setIsModalOpen(true)}
+          onClick={openCreateModal}
         >
           新增醫師
         </Button>
@@ -109,17 +188,19 @@ const DoctorManagementPage: React.FC = () => {
         />
       </Card>
 
-      {/* 新增醫師對話框 */}
+      {/* 智慧雙模對話框 */}
       <Modal
-        title="新增醫師資料"
+        title={editingDoctor ? "修改醫師資料" : "新增醫師資料"}
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         onOk={() => form.submit()}
+        okText="儲存"
+        cancelText="取消"
       >
         <Form
           form={form}
           layout="vertical"
-          onFinish={handleCreateDoctor}
+          onFinish={handleFormSubmit}
           initialValues={{ maxNightShifts: 2 }}
         >
           <Form.Item
