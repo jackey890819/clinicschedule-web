@@ -24,7 +24,7 @@ export const scheduleApi = {
    */
   generateWeeklySchedule: async (
     data: GenerateScheduleRequest,
-  ): Promise<any> => {
+  ): Promise<unknown> => {
     const response = await axiosInstance.post("/schedules/generate", data);
     return response.data;
   },
@@ -35,7 +35,7 @@ export const scheduleApi = {
   updateSchedule: async (
     id: string,
     data: UpdateScheduleRequest,
-  ): Promise<any> => {
+  ): Promise<unknown> => {
     const response = await axiosInstance.put(`/schedules/${id}`, data);
     return response.data;
   },
