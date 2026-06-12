@@ -5,6 +5,7 @@ import { doctorApi } from "../api/doctorApi";
 import type { DoctorDto } from "../types/doctor";
 import { timeSlotApi } from "../api/timeSlotApi";
 import type { TimeSlotDto } from "../types/timeSlot";
+import type { DoctorLeaveDto } from "../types/leave";
 
 export interface ScheduleLoaderData {
   schedules: ScheduleDto[];
@@ -35,13 +36,21 @@ export const scheduleLoader: LoaderFunction = async ({
   }
 };
 
-export const doctorLoader: LoaderFunction = async (): Promise<DoctorDto[]> => {
-  try {
-    return await doctorApi.getDoctors();
-  } catch {
-    return [];
-  }
-};
+export interface DoctorPageData {
+  doctors: DoctorDto[];
+  leaves: DoctorLeaveDto[];
+}
+
+export const doctorLoader: LoaderFunction =
+  async (): Promise<DoctorPageData> => {
+    try {
+      const doctors = await doctorApi.getDoctors();
+      const leaves = await doctorApi.getLeaves("2026-06-01", "2026-06-30"); // TODO: 目前使用測試的範圍
+      return { doctors, leaves };
+    } catch {
+      return { doctors: [], leaves: [] };
+    }
+  };
 
 export const timeSlotLoader: LoaderFunction = async (): Promise<
   TimeSlotDto[]
