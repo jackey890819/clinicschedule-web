@@ -31,3 +31,13 @@ export interface UpdateScheduleRequest {
   doctorId: string;
   isDraft: boolean;
 }
+
+
+/**
+ * 新增班表請求物件
+ */
+export interface CreateScheduleRequest {
+  scheduleDate: string; // YYYY-MM-DD
+  slotId: string;
+  doctorId: string;
+}

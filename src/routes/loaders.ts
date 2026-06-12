@@ -9,6 +9,8 @@ import type { DoctorLeaveDto } from "../types/leave";
 
 export interface ScheduleLoaderData {
   schedules: ScheduleDto[];
+  doctors: DoctorDto[];
+  timeSlots: TimeSlotDto[];
   startDate: string;
   endDate: string;
 }
@@ -26,13 +28,17 @@ export const scheduleLoader: LoaderFunction = async ({
   const endDate = url.searchParams.get("endDate") || "2026-06-21";
 
   try {
-    const schedules = await scheduleApi.getSchedules(startDate, endDate);
-    return { schedules, startDate, endDate };
+    const [schedules, doctors, timeSlots] = await Promise.all([
+      scheduleApi.getSchedules(startDate, endDate),
+      doctorApi.getDoctors(),
+      timeSlotApi.getTimeSlots(),
+    ]);
+    return { schedules, doctors, timeSlots, startDate, endDate };
   } catch (error) {
     console.error(error);
 
     // 即使後端噴錯（Axios 攔截器已處理警告），這裡依然回傳空陣列防止前端頁面大崩潰
-    return { schedules: [], startDate, endDate };
+    return { schedules: [], doctors: [], timeSlots: [], startDate, endDate };
   }
 };
 

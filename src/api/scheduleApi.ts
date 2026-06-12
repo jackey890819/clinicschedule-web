@@ -3,6 +3,7 @@ import type {
   ScheduleDto,
   GenerateScheduleRequest,
   UpdateScheduleRequest,
+  CreateScheduleRequest,
 } from "../types/schedule";
 
 export const scheduleApi = {
@@ -37,6 +38,22 @@ export const scheduleApi = {
     data: UpdateScheduleRequest,
   ): Promise<unknown> => {
     const response = await axiosInstance.put(`/schedules/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * 刪除某筆班表紀錄（觸發後進行軟刪除）
+   * @param id 
+   * @returns 
+   */
+  deleteSchedule: async (id: string): Promise<any> => {
+    const response = await axiosInstance.delete(`/schedules/${id}`);
+    return response.data;
+  },
+
+  /** 手動單筆補班 */
+  createSchedule: async (data: CreateScheduleRequest): Promise<any> => {
+    const response = await axiosInstance.post('/schedules', data);
     return response.data;
   },
 };
