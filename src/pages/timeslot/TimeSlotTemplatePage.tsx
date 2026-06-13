@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import {
   Table,
@@ -10,7 +10,6 @@ import {
   Modal,
   Form,
   Select,
-  Radio,
   Input,
   InputNumber,
   Popconfirm,
@@ -21,6 +20,8 @@ import {
   EditOutlined,
   DeleteOutlined,
   SettingOutlined,
+  SearchOutlined,
+  ClearOutlined,
 } from "@ant-design/icons";
 import type { TimeSlotDto } from "../../types/timeSlot";
 import { timeSlotApi } from "../../api/timeSlotApi";
@@ -34,7 +35,13 @@ const WEEKDAYS = [
   { value: 4, label: "週四" },
   { value: 5, label: "週五" },
   { value: 6, label: "週六" },
-  { value: 0, label: "週日" }, // C# DayOfWeek Sunday = 0
+  { value: 0, label: "週日" },
+];
+
+const PERIOD_OPTIONS = [
+  { value: "Morning", label: "上午診" },
+  { value: "Afternoon", label: "下午診" },
+  { value: "Evening", label: "夜間診" },
 ];
 
 const WEEKDAY_LABELS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
@@ -44,60 +51,81 @@ const TimeSlotTemplatePage: React.FC = () => {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [form] = Form.useForm();
+  const [filterForm] = Form.useForm();
 
   // 狀態管理
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimeSlotDto | null>(null);
 
-  // 排序邏輯：先依星期排序，再依時段權重排序
-  const sortedSlots = [...timeSlots].sort((a, b) => {
-    if (a.dayOfWeek !== b.dayOfWeek) {
-      // 讓週日(0)排在最後面，符合台灣習慣
-      const dayA = a.dayOfWeek === 0 ? 7 : a.dayOfWeek;
-      const dayB = b.dayOfWeek === 0 ? 7 : b.dayOfWeek;
-      return dayA - dayB;
-    }
-    const periodWeight = { Morning: 1, Afternoon: 2, Evening: 3 };
-    return periodWeight[a.period] - periodWeight[b.period];
+  // 💡 調整篩選條件狀態：將星期與時段改為陣列（Array）以支援複選
+  const [searchFilters, setSearchFilters] = useState({
+    dayOfWeeks: [] as number[], // 複選星期
+    periods: [] as string[], // 複選時段
+    roomType: "",
   });
 
-  // 開啟新增模式
-  const openCreateModal = () => {
-    setEditingSlot(null);
-    form.resetFields();
-    setIsModalOpen(true);
+  // 聯動篩選大腦
+  const filteredAndSortedSlots = useMemo(() => {
+    let result = timeSlots.filter((item) => {
+      // 💡 星期複選篩選：如果陣列不為空，檢查是否包含該星期
+      if (
+        searchFilters.dayOfWeeks.length > 0 &&
+        !searchFilters.dayOfWeeks.includes(item.dayOfWeek)
+      ) {
+        return false;
+      }
+      // 💡 時段複選篩選：如果陣列不為空，檢查是否包含該時段
+      if (
+        searchFilters.periods.length > 0 &&
+        !searchFilters.periods.includes(item.period)
+      ) {
+        return false;
+      }
+      // 診間關鍵字篩選
+      if (
+        searchFilters.roomType &&
+        !item.roomType
+          .toLowerCase()
+          .includes(searchFilters.roomType.toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return result.sort((a, b) => {
+      if (a.dayOfWeek !== b.dayOfWeek) {
+        const dayA = a.dayOfWeek === 0 ? 7 : a.dayOfWeek;
+        const dayB = b.dayOfWeek === 0 ? 7 : b.dayOfWeek;
+        return dayA - dayB;
+      }
+      const periodWeight = { Morning: 1, Afternoon: 2, Evening: 3 };
+      return periodWeight[a.period] - periodWeight[b.period];
+    });
+  }, [timeSlots, searchFilters]);
+
+  const handleResetFilters = () => {
+    filterForm.resetFields();
+    setSearchFilters({
+      dayOfWeeks: [],
+      periods: [],
+      roomType: "",
+    });
+    message.info("篩選條件已重置");
   };
 
-  // 開啟編輯模式
-  const openEditModal = (slot: TimeSlotDto) => {
-    setEditingSlot(slot);
-    form.setFieldsValue(slot); // 自動將該列資料填入表單
-    setIsModalOpen(true);
-  };
-
-  // 處理刪除
-  const handleDelete = async (id: string) => {
-    await timeSlotApi.deleteTimeSlot(id);
-    message.success("時段範本已成功刪除");
-    navigate("/timeslots"); // 刷新 React Router 數據流
-  };
-
-  // 處理表單提交 (整合新增與修改)
   const handleFormSubmit = async (values: any) => {
     try {
       if (editingSlot) {
         await timeSlotApi.updateTimeSlot(editingSlot.id, values);
-        message.success("時段範本更新成功！");
+        message.success("更新成功！");
       } else {
         await timeSlotApi.createTimeSlot(values);
-        message.success("全新時段範本建立成功！");
+        message.success("建立成功！");
       }
       setIsModalOpen(false);
-      form.resetFields();
-      navigate("/timeslots"); // 觸發 Loader 背景重新載入
-    } catch (error) {
-      // 錯誤已由 Axios 攔截器處理
-    }
+      navigate("/timeslots");
+    } catch (error) {}
   };
 
   const columns = [
@@ -136,7 +164,7 @@ const TimeSlotTemplatePage: React.FC = () => {
       render: (room: string) => <Text code>{room}</Text>,
     },
     {
-      title: "需配置醫師數",
+      title: "配置人數",
       dataIndex: "maxDoctors",
       key: "maxDoctors",
       render: (num: number) => `${num} 名`,
@@ -149,17 +177,22 @@ const TimeSlotTemplatePage: React.FC = () => {
           <Button
             type="text"
             icon={<EditOutlined />}
-            onClick={() => openEditModal(record)}
+            onClick={() => {
+              setEditingSlot(record);
+              form.setFieldsValue(record);
+              setIsModalOpen(true);
+            }}
           >
             編輯
           </Button>
           <Popconfirm
-            title="確定要刪除這個常態時段嗎？"
-            description="刪除後，未來新生成的週班表將不再包含此診次空間。"
-            onConfirm={() => handleDelete(record.id)}
-            okText="確定"
-            cancelText="取消"
-            okButtonProps={{ danger: true }}
+            title="確定刪除？"
+            onConfirm={() => {
+              timeSlotApi.deleteTimeSlot(record.id).then(() => {
+                message.success("已刪除");
+                navigate("/timeslots");
+              });
+            }}
           >
             <Button type="text" danger icon={<DeleteOutlined />}>
               刪除
@@ -183,76 +216,132 @@ const TimeSlotTemplatePage: React.FC = () => {
           <Title level={3} style={{ margin: 0 }}>
             <SettingOutlined /> 常態診表範本設定
           </Title>
-          <Text type="secondary">
-            此處定義每週循環的常態門診基礎骨架（目前共 {timeSlots.length}{" "}
-            個常態時段）
-          </Text>
         </div>
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={openCreateModal}
+          size="large"
+          onClick={() => {
+            setEditingSlot(null);
+            form.resetFields();
+            setIsModalOpen(true);
+          }}
         >
           新增時段範本
         </Button>
       </div>
 
+      {/* 💡 複選篩選面板 */}
+      <Card
+        size="small"
+        style={{ background: "#fafafa" }}
+        styles={{ body: { padding: "16px" } }}
+      >
+        <Form
+          form={filterForm}
+          layout="inline"
+          onValuesChange={(_, allValues) => {
+            setSearchFilters({
+              dayOfWeeks: allValues.dayOfWeeks || [],
+              periods: allValues.periods || [],
+              roomType: allValues.roomType || "",
+            });
+          }}
+          style={{ gap: "16px" }}
+        >
+          {/* 複選星期 */}
+          <Form.Item
+            name="dayOfWeeks"
+            label="星期 (可複選)"
+            style={{ minWidth: 250, margin: 0 }}
+          >
+            <Select
+              mode="multiple"
+              placeholder="全部星期"
+              allowClear
+              options={WEEKDAYS}
+              maxTagCount="responsive"
+              style={{
+                width: 240,
+              }}
+            />
+          </Form.Item>
+
+          {/* 複選時段 */}
+          <Form.Item
+            name="periods"
+            label="時段 (可複選)"
+            style={{ minWidth: 250, margin: 0 }}
+          >
+            <Select
+              mode="multiple"
+              placeholder="全部時段"
+              allowClear
+              options={PERIOD_OPTIONS}
+              maxTagCount="responsive"
+              style={{ width: 240 }}
+            />
+          </Form.Item>
+
+          {/* 關鍵字查詢 */}
+          <Form.Item
+            name="roomType"
+            label="位置搜尋"
+            style={{ minWidth: 200, margin: 0 }}
+          >
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder="輸入診間代碼"
+              allowClear
+              style={{ width: 240 }}
+            />
+          </Form.Item>
+
+          <Button
+            icon={<ClearOutlined />}
+            onClick={handleResetFilters}
+            style={{ marginLeft: "auto" }}
+          >
+            重置
+          </Button>
+        </Form>
+      </Card>
+
       <Card size="small">
         <Table
-          dataSource={sortedSlots}
+          dataSource={filteredAndSortedSlots}
           columns={columns}
           rowKey="id"
           pagination={{ pageSize: 10 }}
         />
       </Card>
 
-      {/* 雙模表單對話框 */}
       <Modal
-        title={editingSlot ? "⚙️ 修改時段範本" : "✨ 新增時段範本"}
+        title={editingSlot ? "修改範本" : "新增範本"}
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
         onOk={() => form.submit()}
-        okText="儲存"
-        cancelText="取消"
       >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleFormSubmit}
-          initialValues={{ period: "Morning", maxDoctors: 1 }}
-        >
-          <Form.Item
-            name="dayOfWeek"
-            label="星期"
-            rules={[{ required: true, message: "請選擇星期" }]}
-          >
-            <Select placeholder="請選擇星期" options={WEEKDAYS} />
+        <Form form={form} layout="vertical" onFinish={handleFormSubmit}>
+          <Form.Item name="dayOfWeek" label="星期" rules={[{ required: true }]}>
+            <Select options={WEEKDAYS} />
           </Form.Item>
-
-          <Form.Item name="period" label="時段規則">
-            <Radio.Group optionType="button" buttonStyle="solid">
-              <Radio value="Morning">上午診</Radio>
-              <Radio value="Afternoon">下午診</Radio>
-              <Radio value="Evening">夜間診</Radio>
-            </Radio.Group>
+          <Form.Item name="period" label="時段" rules={[{ required: true }]}>
+            <Select options={PERIOD_OPTIONS} />
           </Form.Item>
-
           <Form.Item
             name="roomType"
-            label="診間代碼 / 空間名稱"
-            rules={[
-              { required: true, message: "請輸入空間代碼，如 Clinic_03" },
-            ]}
+            label="診間代碼"
+            rules={[{ required: true }]}
           >
-            <Input placeholder="例如：Clinic_03、OR_02" />
+            <Input />
           </Form.Item>
-
           <Form.Item
             name="maxDoctors"
-            label="該時段所需看診醫師人數"
-            rules={[{ required: true, message: "請指定人數" }]}
+            label="配置人數"
+            rules={[{ required: true }]}
           >
-            <InputNumber min={1} max={5} style={{ width: "100%" }} />
+            <InputNumber min={1} style={{ width: "100%" }} />
           </Form.Item>
         </Form>
       </Modal>
