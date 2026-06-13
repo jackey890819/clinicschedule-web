@@ -133,12 +133,27 @@ const TimeSlotTemplatePage: React.FC = () => {
       title: "星期",
       dataIndex: "dayOfWeek",
       key: "dayOfWeek",
+      // 💡 星期排序：遵循台灣習慣，將週日(0)視為 7，確保排序為 週一 -> 週六 -> 週日
+      sorter: (a: TimeSlotDto, b: TimeSlotDto) => {
+        const dayA = a.dayOfWeek === 0 ? 7 : a.dayOfWeek;
+        const dayB = b.dayOfWeek === 0 ? 7 : b.dayOfWeek;
+        return dayA - dayB;
+      },
       render: (day: number) => <strong>{WEEKDAY_LABELS[day]}</strong>,
     },
     {
       title: "時段",
       dataIndex: "period",
       key: "period",
+      // 💡 時段排序：依照醫療常規權重，確保排序必為 上午診 -> 下午診 -> 夜間診
+      sorter: (a: TimeSlotDto, b: TimeSlotDto) => {
+        const periodWeight: Record<string, number> = {
+          Morning: 1,
+          Afternoon: 2,
+          Evening: 3,
+        };
+        return (periodWeight[a.period] || 0) - (periodWeight[b.period] || 0);
+      },
       render: (p: string) => {
         const colors = {
           Morning: "orange",
@@ -161,12 +176,17 @@ const TimeSlotTemplatePage: React.FC = () => {
       title: "診間 / 空間位置",
       dataIndex: "roomType",
       key: "roomType",
+      // 💡 字串排序：利用 localeCompare 進行標準英數字串模糊排序 (如 Clinic_01 -> Clinic_02 -> OR_01)
+      sorter: (a: TimeSlotDto, b: TimeSlotDto) =>
+        a.roomType.localeCompare(b.roomType),
       render: (room: string) => <Text code>{room}</Text>,
     },
     {
       title: "配置人數",
       dataIndex: "maxDoctors",
       key: "maxDoctors",
+      // 💡 數字排序：純數字直接相減即可
+      sorter: (a: TimeSlotDto, b: TimeSlotDto) => a.maxDoctors - b.maxDoctors,
       render: (num: number) => `${num} 名`,
     },
     {
