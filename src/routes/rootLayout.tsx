@@ -4,6 +4,7 @@ import {
   CalendarOutlined,
   TeamOutlined,
   SettingOutlined,
+  CalendarTwoTone,
 } from "@ant-design/icons";
 import { Outlet, useNavigate, useLocation } from "react-router";
 
@@ -27,7 +28,12 @@ const RootLayout: React.FC = () => {
     {
       key: "/doctors",
       icon: <TeamOutlined />,
-      label: "醫師與請假管理",
+      label: "醫師管理",
+    },
+    {
+      key: "/leave",
+      icon: <CalendarTwoTone />,
+      label: "請假管理",
     },
     {
       key: "/timeslots",

@@ -45,14 +45,30 @@ export const scheduleLoader: LoaderFunction = async ({
 
 export interface DoctorPageData {
   doctors: DoctorDto[];
-  leaves: DoctorLeaveDto[];
 }
 
 export const doctorLoader: LoaderFunction =
   async (): Promise<DoctorPageData> => {
     try {
       const doctors = await doctorApi.getDoctors();
-      const leaves = await doctorApi.getLeaves("2026-06-01", "2026-06-30"); // TODO: 目前使用測試的範圍
+      return { doctors };
+    } catch {
+      return { doctors: [] };
+    }
+  };
+
+export interface LeavePageData {
+  doctors: DoctorDto[];
+  leaves: DoctorLeaveDto[];
+}
+
+export const leaveLoader: LoaderFunction =
+  async (): Promise<LeavePageData> => {
+    try {
+      const [doctors, leaves] = await Promise.all([
+        doctorApi.getDoctors(),
+        doctorApi.getLeaves("2026-06-01", "2026-06-30"),
+      ]);
       return { doctors, leaves };
     } catch {
       return { doctors: [], leaves: [] };
