@@ -46,6 +46,10 @@ const PERIODS = [
   { key: "Evening", label: "夜間診 (18:30 - 21:00)" },
 ];
 
+interface ScheduleFormValues {
+  doctorId: string;
+}
+
 const ScheduleCanvasPage: React.FC = () => {
   // 解構出所有地圖與資料
   const { schedules, doctors, timeSlots, startDate, endDate } =
@@ -78,6 +82,12 @@ const ScheduleCanvasPage: React.FC = () => {
     return date.toISOString().split("T")[0];
   };
 
+  const openEditModal = (schedule: ScheduleDto) => {
+    setActiveSchedule(schedule);
+    editForm.setFieldsValue({ doctorId: schedule.doctorId });
+    setIsEditModalOpen(true);
+  };
+
   const handleGenerateClick = async () => {
     await scheduleApi.generateWeeklySchedule({ startOfWeek: startDate });
     message.success("✨ 演算法排班成功！正在更新畫布...");
@@ -98,7 +108,7 @@ const ScheduleCanvasPage: React.FC = () => {
     });
   };
 
-  const handleUpdateSubmit = async (values: any) => {
+  const handleUpdateSubmit = async (values: ScheduleFormValues) => {
     if (!activeSchedule) return;
     await scheduleApi.updateSchedule(activeSchedule.id, {
       doctorId: values.doctorId,
@@ -110,7 +120,7 @@ const ScheduleCanvasPage: React.FC = () => {
   };
 
   // 👇 新增：送出單筆手動補班
-  const handleAddSubmit = async (values: any) => {
+  const handleAddSubmit = async (values: ScheduleFormValues) => {
     if (!activeSlot) return;
     await scheduleApi.createSchedule({
       scheduleDate: activeSlot.dateStr,

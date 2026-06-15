@@ -33,6 +33,7 @@ export const scheduleLoader: LoaderFunction = async ({
       doctorApi.getDoctors(),
       timeSlotApi.getTimeSlots(),
     ]);
+    console.log("scheduleLoader", { schedules, doctors, timeSlots, startDate, endDate });
     return { schedules, doctors, timeSlots, startDate, endDate };
   } catch (error) {
     console.error(error);

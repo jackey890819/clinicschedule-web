@@ -23,7 +23,7 @@ import {
   SearchOutlined,
   ClearOutlined,
 } from "@ant-design/icons";
-import type { TimeSlotDto } from "../../types/timeSlot";
+import type { CreateTimeSlotRequest, TimeSlotDto } from "../../types/timeSlot";
 import { timeSlotApi } from "../../api/timeSlotApi";
 
 const { Title, Text } = Typography;
@@ -66,7 +66,7 @@ const TimeSlotTemplatePage: React.FC = () => {
 
   // 聯動篩選大腦
   const filteredAndSortedSlots = useMemo(() => {
-    let result = timeSlots.filter((item) => {
+    const result = timeSlots.filter((item) => {
       // 💡 星期複選篩選：如果陣列不為空，檢查是否包含該星期
       if (
         searchFilters.dayOfWeeks.length > 0 &&
@@ -114,7 +114,7 @@ const TimeSlotTemplatePage: React.FC = () => {
     message.info("篩選條件已重置");
   };
 
-  const handleFormSubmit = async (values: any) => {
+  const handleFormSubmit = async (values: CreateTimeSlotRequest) => {
     try {
       if (editingSlot) {
         await timeSlotApi.updateTimeSlot(editingSlot.id, values);
@@ -125,7 +125,10 @@ const TimeSlotTemplatePage: React.FC = () => {
       }
       setIsModalOpen(false);
       navigate("/timeslots");
-    } catch (error) {}
+    } catch (error) {
+      console.error(error);
+      message.error("操作失敗，請稍後再試。");
+    }
   };
 
   const columns = [
@@ -192,7 +195,7 @@ const TimeSlotTemplatePage: React.FC = () => {
     {
       title: "操作",
       key: "action",
-      render: (_: any, record: TimeSlotDto) => (
+      render: (_: unknown, record: TimeSlotDto) => (
         <Space size="middle">
           <Button
             type="text"

@@ -1,6 +1,14 @@
 import axiosInstance from "./axiosInstance";
-import type { DoctorDto, CreateDoctorRequest } from "../types/doctor";
-import type { DoctorLeaveDto, CreateLeaveRequest } from "../types/leave";
+import type {
+  DoctorDto,
+  CreateDoctorRequest,
+  PagedDoctorResponse,
+} from "../types/doctor";
+import type {
+  DoctorLeaveDto,
+  CreateLeaveRequest,
+  PagedDoctorLeaveResponse,
+} from "../types/leave";
 
 /**
  * 醫師 Apis
@@ -11,8 +19,8 @@ export const doctorApi = {
    * @returns
    */
   getDoctors: async (): Promise<DoctorDto[]> => {
-    const response = await axiosInstance.get<DoctorDto[]>("/doctors");
-    return response.data;
+    const response = await axiosInstance.get<PagedDoctorResponse>('/Doctors');
+    return response.data.items ?? [];
   },
 
   /**
@@ -21,7 +29,7 @@ export const doctorApi = {
    * @returns 
    */
   createDoctor: async (data: CreateDoctorRequest): Promise<DoctorDto> => {
-    const response = await axiosInstance.post<DoctorDto>("/doctors", data);
+    const response = await axiosInstance.post<DoctorDto>("/Doctors", data);
     return response.data;
   },
 
@@ -31,8 +39,11 @@ export const doctorApi = {
    * @param data 
    * @returns 
    */
-  updateDoctor: async (id: string, data: CreateDoctorRequest & { isActive: boolean }): Promise<unknown> => {
-    const response = await axiosInstance.put(`/doctors/${id}`, data);
+  updateDoctor: async (
+    id: string,
+    data: CreateDoctorRequest & { isActive: boolean },
+  ): Promise<unknown> => {
+    const response = await axiosInstance.put(`/Doctors/${id}`, data);
     return response.data;
   },
 
@@ -42,7 +53,7 @@ export const doctorApi = {
    * @returns 
    */
   deleteDoctor: async (id: string): Promise<unknown> => {
-    const response = await axiosInstance.delete(`/doctors/${id}`);
+    const response = await axiosInstance.delete(`/Doctors/${id}`);
     return response.data;
   },
 
@@ -56,13 +67,13 @@ export const doctorApi = {
     startDate: string,
     endDate: string,
   ): Promise<DoctorLeaveDto[]> => {
-    const response = await axiosInstance.get<DoctorLeaveDto[]>(
-      "/doctorleaves",
+    const response = await axiosInstance.get<PagedDoctorLeaveResponse>(
+      "/DoctorLeaves",
       {
-        params: { startDate, endDate },
+        params: { StartDate: startDate, EndDate: endDate },
       },
     );
-    return response.data;
+    return response.data.items ?? [];
   },
 
 
@@ -72,7 +83,7 @@ export const doctorApi = {
    * @returns 
    */
   createLeave: async (data: CreateLeaveRequest): Promise<unknown> => {
-    const response = await axiosInstance.post("/doctorleaves", data);
+    const response = await axiosInstance.post("/DoctorLeaves", data);
     return response.data;
   },
 
@@ -82,7 +93,7 @@ export const doctorApi = {
    * @returns 
    */
   cancelLeave: async (id: string): Promise<unknown> => {
-    const response = await axiosInstance.delete(`/doctorleaves/${id}`);
+    const response = await axiosInstance.delete(`/DoctorLeaves/${id}`);
     return response.data;
   }
 };

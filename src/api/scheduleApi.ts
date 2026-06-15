@@ -14,7 +14,7 @@ export const scheduleApi = {
     startDate: string,
     endDate: string,
   ): Promise<ScheduleDto[]> => {
-    const response = await axiosInstance.get<ScheduleDto[]>("/schedules", {
+    const response = await axiosInstance.get<ScheduleDto[]>("/Schedules", {
       params: { startDate, endDate },
     });
     return response.data;
@@ -26,7 +26,7 @@ export const scheduleApi = {
   generateWeeklySchedule: async (
     data: GenerateScheduleRequest,
   ): Promise<unknown> => {
-    const response = await axiosInstance.post("/schedules/generate", data);
+    const response = await axiosInstance.post("/Schedules/generate", data);
     return response.data;
   },
 
@@ -37,7 +37,7 @@ export const scheduleApi = {
     id: string,
     data: UpdateScheduleRequest,
   ): Promise<unknown> => {
-    const response = await axiosInstance.put(`/schedules/${id}`, data);
+    const response = await axiosInstance.put(`/Schedules/${id}`, data);
     return response.data;
   },
 
@@ -46,14 +46,14 @@ export const scheduleApi = {
    * @param id 
    * @returns 
    */
-  deleteSchedule: async (id: string): Promise<any> => {
-    const response = await axiosInstance.delete(`/schedules/${id}`);
+  deleteSchedule: async (id: string): Promise<unknown> => {
+    const response = await axiosInstance.delete(`/Schedules/${id}`);
     return response.data;
   },
 
   /** 手動單筆補班 */
-  createSchedule: async (data: CreateScheduleRequest): Promise<any> => {
-    const response = await axiosInstance.post('/schedules', data);
+  createSchedule: async (data: CreateScheduleRequest): Promise<unknown> => {
+    const response = await axiosInstance.post('/Schedules', data);
     return response.data;
   },
 };

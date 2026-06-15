@@ -13,3 +13,11 @@ export interface CreateLeaveRequest {
   period: "Morning" | "Afternoon" | "Evening";
   reason: string | null;
 }
+
+export interface PagedDoctorLeaveResponse {
+  items: DoctorLeaveDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

@@ -25,7 +25,6 @@ import {
   EditOutlined,
   DeleteOutlined,
   CalendarOutlined,
-  SmileOutlined,
 } from "@ant-design/icons";
 import type { DoctorPageData } from "../../routes/loaders";
 import type { DoctorDto } from "../../types/doctor";

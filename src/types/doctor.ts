@@ -13,3 +13,11 @@ export interface CreateDoctorRequest {
   specialty: string | null;
   maxNightShifts: number;
 }
+
+export interface PagedDoctorResponse {
+  items: DoctorDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
