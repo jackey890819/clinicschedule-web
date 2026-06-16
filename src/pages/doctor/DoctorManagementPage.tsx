@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from "react";
-import { useLoaderData, useNavigate } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Table,
   Button,
@@ -21,21 +21,52 @@ import {
   EditOutlined,
   DeleteOutlined,
 } from "@ant-design/icons";
-import type { DoctorPageData } from "../../routes/loaders";
 import type { CreateDoctorRequest, DoctorDto } from "../../types/doctor";
 import { doctorApi } from "../../api/doctorApi";
 
 const { Title } = Typography;
 
 const DoctorManagementPage: React.FC = () => {
-  const { doctors } = useLoaderData<DoctorPageData>();
-  const navigate = useNavigate();
   const { message } = App.useApp();
+  const queryClient = useQueryClient();
 
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState<DoctorDto | null>(null);
 
   const [doctorForm] = Form.useForm();
+
+  const doctorsQuery = useQuery({
+    queryKey: ["doctors"],
+    queryFn: doctorApi.getDoctors,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const createDoctorMutation = useMutation({
+    mutationFn: doctorApi.createDoctor,
+    onSuccess: async () => {
+      message.success("新醫師建立成功！");
+      await queryClient.invalidateQueries({ queryKey: ["doctors"] });
+      setIsDoctorModalOpen(false);
+    },
+  });
+
+  const updateDoctorMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: CreateDoctorRequest & { isActive: boolean } }) =>
+      doctorApi.updateDoctor(id, data),
+    onSuccess: async () => {
+      message.success("醫師資料修改成功！");
+      await queryClient.invalidateQueries({ queryKey: ["doctors"] });
+      setIsDoctorModalOpen(false);
+    },
+  });
+
+  const deleteDoctorMutation = useMutation({
+    mutationFn: doctorApi.deleteDoctor,
+    onSuccess: async () => {
+      message.success("醫師資料已成功解雇（軟刪除）");
+      await queryClient.invalidateQueries({ queryKey: ["doctors"] });
+    },
+  });
 
   // ==================== 醫師名冊邏輯 ====================
   const openEditDoctorModal = (doctor: DoctorDto) => {
@@ -51,9 +82,7 @@ const DoctorManagementPage: React.FC = () => {
   };
 
   const handleDeleteDoctor = async (id: string) => {
-    await doctorApi.deleteDoctor(id);
-    message.success("醫師資料已成功解雇（軟刪除）");
-    navigate("/doctors");
+    await deleteDoctorMutation.mutateAsync(id);
   };
 
   const handleDoctorSubmit = async (values: CreateDoctorRequest) => {
@@ -65,17 +94,16 @@ const DoctorManagementPage: React.FC = () => {
     } satisfies CreateDoctorRequest;
 
     if (editingDoctor) {
-      await doctorApi.updateDoctor(editingDoctor.id, {
-        ...normalizedValues,
-        isActive: editingDoctor.isActive,
+      await updateDoctorMutation.mutateAsync({
+        id: editingDoctor.id,
+        data: {
+          ...normalizedValues,
+          isActive: editingDoctor.isActive,
+        },
       });
-      message.success("醫師資料修改成功！");
     } else {
-      await doctorApi.createDoctor(normalizedValues);
-      message.success("新醫師建立成功！");
+      await createDoctorMutation.mutateAsync(normalizedValues);
     }
-    setIsDoctorModalOpen(false);
-    navigate("/doctors");
   };
 
   // ==================== 表格欄位定義 ====================
@@ -168,9 +196,10 @@ const DoctorManagementPage: React.FC = () => {
         }
       >
         <Table
-          dataSource={doctors}
+          dataSource={doctorsQuery.data ?? []}
           columns={doctorColumns}
           rowKey="id"
+          loading={doctorsQuery.isLoading}
           pagination={false}
         />
       </Card>
