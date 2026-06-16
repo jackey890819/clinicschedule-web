@@ -14,6 +14,10 @@ export interface CreateDoctorRequest {
   maxNightShifts: number;
 }
 
+export interface UpdateDoctorRequest extends CreateDoctorRequest {
+  isActive: boolean;
+}
+
 export interface PagedDoctorResponse {
   items: DoctorDto[];
   totalCount: number;

@@ -21,7 +21,7 @@ import {
   DeleteOutlined,
 } from "@ant-design/icons";
 import type { Dayjs } from "dayjs";
-import { doctorApi } from "../../api/doctorApi";
+import { doctorLeaveApi } from "../../api/doctorLeaveApi";
 import type { LeavePageData } from "../../routes/loaders";
 import type { DoctorLeaveDto } from "../../types/leave";
 
@@ -43,7 +43,7 @@ const LeaveManagementPage: React.FC = () => {
   }) => {
     const leaveDateStr = (values.leaveDate as Dayjs).format("YYYY-MM-DD");
 
-    await doctorApi.createLeave({
+    await doctorLeaveApi.createLeave({
       doctorId: values.doctorId,
       leaveDate: leaveDateStr,
       period: values.period,
@@ -57,7 +57,7 @@ const LeaveManagementPage: React.FC = () => {
   };
 
   const handleCancelLeave = async (id: string) => {
-    await doctorApi.cancelLeave(id);
+    await doctorLeaveApi.cancelLeave(id);
     message.success("請假紀錄已成功撤銷");
     navigate("/leave");
   };

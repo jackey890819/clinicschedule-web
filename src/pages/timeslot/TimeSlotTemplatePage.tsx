@@ -68,9 +68,10 @@ const TimeSlotTemplatePage: React.FC = () => {
   const filteredAndSortedSlots = useMemo(() => {
     const result = timeSlots.filter((item) => {
       // 💡 星期複選篩選：如果陣列不為空，檢查是否包含該星期
+      const dayOfWeek = Number(item.dayOfWeek);
       if (
         searchFilters.dayOfWeeks.length > 0 &&
-        !searchFilters.dayOfWeeks.includes(item.dayOfWeek)
+        !searchFilters.dayOfWeeks.includes(dayOfWeek)
       ) {
         return false;
       }
@@ -94,9 +95,9 @@ const TimeSlotTemplatePage: React.FC = () => {
     });
 
     return result.sort((a, b) => {
-      if (a.dayOfWeek !== b.dayOfWeek) {
-        const dayA = a.dayOfWeek === 0 ? 7 : a.dayOfWeek;
-        const dayB = b.dayOfWeek === 0 ? 7 : b.dayOfWeek;
+      const dayA = Number(a.dayOfWeek) === 0 ? 7 : Number(a.dayOfWeek);
+      const dayB = Number(b.dayOfWeek) === 0 ? 7 : Number(b.dayOfWeek);
+      if (dayA !== dayB) {
         return dayA - dayB;
       }
       const periodWeight = { Morning: 1, Afternoon: 2, Evening: 3 };
@@ -138,8 +139,8 @@ const TimeSlotTemplatePage: React.FC = () => {
       key: "dayOfWeek",
       // 💡 星期排序：遵循台灣習慣，將週日(0)視為 7，確保排序為 週一 -> 週六 -> 週日
       sorter: (a: TimeSlotDto, b: TimeSlotDto) => {
-        const dayA = a.dayOfWeek === 0 ? 7 : a.dayOfWeek;
-        const dayB = b.dayOfWeek === 0 ? 7 : b.dayOfWeek;
+        const dayA = Number(a.dayOfWeek) === 0 ? 7 : Number(a.dayOfWeek);
+        const dayB = Number(b.dayOfWeek) === 0 ? 7 : Number(b.dayOfWeek);
         return dayA - dayB;
       },
       render: (day: number) => <strong>{WEEKDAY_LABELS[day]}</strong>,
@@ -189,7 +190,8 @@ const TimeSlotTemplatePage: React.FC = () => {
       dataIndex: "maxDoctors",
       key: "maxDoctors",
       // 💡 數字排序：純數字直接相減即可
-      sorter: (a: TimeSlotDto, b: TimeSlotDto) => a.maxDoctors - b.maxDoctors,
+      sorter: (a: TimeSlotDto, b: TimeSlotDto) =>
+        Number(a.maxDoctors) - Number(b.maxDoctors),
       render: (num: number) => `${num} 名`,
     },
     {

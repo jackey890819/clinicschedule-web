@@ -25,9 +25,8 @@ export const scheduleApi = {
    */
   generateWeeklySchedule: async (
     data: GenerateScheduleRequest,
-  ): Promise<unknown> => {
-    const response = await axiosInstance.post("/Schedules/generate", data);
-    return response.data;
+  ): Promise<void> => {
+    await axiosInstance.post("/Schedules/generate", data);
   },
 
   /**
@@ -36,9 +35,8 @@ export const scheduleApi = {
   updateSchedule: async (
     id: string,
     data: UpdateScheduleRequest,
-  ): Promise<unknown> => {
-    const response = await axiosInstance.put(`/Schedules/${id}`, data);
-    return response.data;
+  ): Promise<void> => {
+    await axiosInstance.put(`/Schedules/${id}`, data);
   },
 
   /**
@@ -46,14 +44,12 @@ export const scheduleApi = {
    * @param id 
    * @returns 
    */
-  deleteSchedule: async (id: string): Promise<unknown> => {
-    const response = await axiosInstance.delete(`/Schedules/${id}`);
-    return response.data;
+  deleteSchedule: async (id: string): Promise<void> => {
+    await axiosInstance.delete(`/Schedules/${id}`);
   },
 
   /** 手動單筆補班 */
-  createSchedule: async (data: CreateScheduleRequest): Promise<unknown> => {
-    const response = await axiosInstance.post('/Schedules', data);
-    return response.data;
+  createSchedule: async (data: CreateScheduleRequest): Promise<void> => {
+    await axiosInstance.post('/Schedules', data);
   },
 };

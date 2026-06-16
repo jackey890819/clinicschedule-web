@@ -2,6 +2,7 @@ import type { LoaderFunction } from "react-router";
 import { scheduleApi } from "../api/scheduleApi";
 import type { ScheduleDto } from "../types/schedule";
 import { doctorApi } from "../api/doctorApi";
+import { doctorLeaveApi } from "../api/doctorLeaveApi";
 import type { DoctorDto } from "../types/doctor";
 import { timeSlotApi } from "../api/timeSlotApi";
 import type { TimeSlotDto } from "../types/timeSlot";
@@ -67,7 +68,7 @@ export const leaveLoader: LoaderFunction =
     try {
       const [doctors, leaves] = await Promise.all([
         doctorApi.getDoctors(),
-        doctorApi.getLeaves("2026-06-01", "2026-06-30"),
+        doctorLeaveApi.getLeaves("2026-06-01", "2026-06-30"),
       ]);
       return { doctors, leaves };
     } catch {
