@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useLoaderData, useSearchParams } from "react-router";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   Card,
   Row,
@@ -11,6 +11,7 @@ import {
   Empty,
   App,
   Dropdown,
+  Spin,
   Modal,
   Form,
   Select,
@@ -23,10 +24,12 @@ import {
   MoreOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import type { ScheduleLoaderData } from "../../routes/loaders";
 import type { ScheduleDto } from "../../types/schedule";
+import type { DoctorDto } from "../../types/doctor";
 import type { TimeSlotDto } from "../../types/timeSlot";
 import { scheduleApi } from "../../api/scheduleApi";
+import { doctorApi } from "../../api/doctorApi";
+import { timeSlotApi } from "../../api/timeSlotApi";
 
 const { Title, Text } = Typography;
 
@@ -50,12 +53,26 @@ interface ScheduleFormValues {
   doctorId: string;
 }
 
+interface SchedulePageData {
+  schedules: ScheduleDto[];
+  doctors: DoctorDto[];
+  timeSlots: TimeSlotDto[];
+  startDate: string;
+  endDate: string;
+}
+
 const ScheduleCanvasPage: React.FC = () => {
-  // 解構出所有地圖與資料
-  const { schedules, doctors, timeSlots, startDate, endDate } =
-    useLoaderData<ScheduleLoaderData>();
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [pageData, setPageData] = useState<SchedulePageData>({
+    schedules: [],
+    doctors: [],
+    timeSlots: [],
+    startDate: searchParams.get("startDate") || "2026-06-15",
+    endDate: searchParams.get("endDate") || "2026-06-21",
+  });
+  const [loading, setLoading] = useState(true);
   const { message, modal } = App.useApp();
+  const { schedules, doctors, timeSlots, startDate, endDate } = pageData;
 
   const [editForm] = Form.useForm();
   const [addForm] = Form.useForm();
@@ -70,6 +87,56 @@ const ScheduleCanvasPage: React.FC = () => {
     slot: TimeSlotDto;
     dateStr: string;
   } | null>(null);
+
+  useEffect(() => {
+    const startDate = searchParams.get("startDate") || "2026-06-15";
+    const endDate = searchParams.get("endDate") || "2026-06-21";
+
+    let isMounted = true;
+
+    const loadPageData = async () => {
+      setLoading(true);
+
+      try {
+        const [schedules, doctorsResponse, timeSlots] = await Promise.all([
+          scheduleApi.getSchedules(startDate, endDate),
+          doctorApi.getDoctors(),
+          timeSlotApi.getTimeSlots(),
+        ]);
+
+        if (!isMounted) return;
+
+        setPageData({
+          schedules,
+          doctors: doctorsResponse.items ?? [],
+          timeSlots,
+          startDate,
+          endDate,
+        });
+      } catch (error) {
+        console.error(error);
+        if (!isMounted) return;
+
+        setPageData({
+          schedules: [],
+          doctors: [],
+          timeSlots: [],
+          startDate,
+          endDate,
+        });
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadPageData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [searchParams]);
 
   // 💡 核心輔助演算法：根據「週一基準日」與「星期幾的偏移量」推算精準的 YYYY-MM-DD
   const getTargetDateStr = (
@@ -134,6 +201,7 @@ const ScheduleCanvasPage: React.FC = () => {
   };
 
   return (
+    <Spin spinning={loading}>
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
       {/* 工具列 */}
       <div
@@ -465,6 +533,7 @@ const ScheduleCanvasPage: React.FC = () => {
         </Form>
       </Modal>
     </Space>
+    </Spin>
   );
 };
 
