@@ -16,10 +16,7 @@ import {
   Typography,
   App,
 } from "antd";
-import {
-  CalendarOutlined,
-  DeleteOutlined,
-} from "@ant-design/icons";
+import { CalendarOutlined, DeleteOutlined } from "@ant-design/icons";
 import type { Dayjs } from "dayjs";
 import { doctorLeaveApi } from "../../api/doctorLeaveApi";
 import type { LeavePageData } from "../../routes/loaders";
@@ -119,23 +116,28 @@ const LeaveManagementPage: React.FC = () => {
 
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <Title level={3} style={{ margin: 0 }}>
-        🏖️ 醫師請假登錄
-      </Title>
-
-      <Card
-        size="small"
-        extra={
-          <Button
-            type="primary"
-            danger
-            icon={<CalendarOutlined />}
-            onClick={() => setIsLeaveModalOpen(true)}
-          >
-            登錄請假
-          </Button>
-        }
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
       >
+        <Title level={3} style={{ margin: 0 }}>
+          🏖️ 醫師請假登錄
+        </Title>
+        <Button
+          type="primary"
+          danger
+          icon={<CalendarOutlined />}
+          size="large"
+          onClick={() => setIsLeaveModalOpen(true)}
+        >
+          登錄請假
+        </Button>
+      </div>
+
+      <Card size="small">
         <Table
           dataSource={leaves}
           columns={leaveColumns}
@@ -173,7 +175,10 @@ const LeaveManagementPage: React.FC = () => {
             label="請假日期"
             rules={[{ required: true, message: "請選擇日期" }]}
           >
-            <DatePicker style={{ width: "100%" }} placeholder="選擇請假當天日期" />
+            <DatePicker
+              style={{ width: "100%" }}
+              placeholder="選擇請假當天日期"
+            />
           </Form.Item>
           <Form.Item name="period" label="請假診次時段">
             <Radio.Group optionType="button" buttonStyle="solid">

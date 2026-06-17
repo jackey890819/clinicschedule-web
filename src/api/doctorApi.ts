@@ -2,6 +2,7 @@ import axiosInstance from "./axiosInstance";
 import type {
   DoctorDto,
   CreateDoctorRequest,
+  DoctorQueryParams,
   PagedDoctorResponse,
   UpdateDoctorRequest,
 } from "../types/doctor";
@@ -14,9 +15,23 @@ export const doctorApi = {
    * 取得所有醫師
    * @returns
    */
-  getDoctors: async (): Promise<DoctorDto[]> => {
-    const response = await axiosInstance.get<PagedDoctorResponse>('/Doctors');
-    return response.data.items ?? [];
+  getDoctors: async (
+    params: DoctorQueryParams = {},
+  ): Promise<PagedDoctorResponse> => {
+    const response = await axiosInstance.get<PagedDoctorResponse>("/Doctors", {
+      params: {
+        Name: params.name?.trim() || undefined,
+        Title: params.title?.trim() || undefined,
+        Specialty: params.specialty?.trim() || undefined,
+        IsActive: params.isActive,
+        Page: params.page ?? 1,
+        PageSize: params.pageSize ?? 10,
+        SortBy: params.sortBy || undefined,
+        SortDirection: params.sortDirection || undefined,
+      },
+    });
+
+    return response.data;
   },
 
   /**

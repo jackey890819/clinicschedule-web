@@ -29,11 +29,12 @@ export const scheduleLoader: LoaderFunction = async ({
   const endDate = url.searchParams.get("endDate") || "2026-06-21";
 
   try {
-    const [schedules, doctors, timeSlots] = await Promise.all([
+    const [schedules, doctorsResponse, timeSlots] = await Promise.all([
       scheduleApi.getSchedules(startDate, endDate),
       doctorApi.getDoctors(),
       timeSlotApi.getTimeSlots(),
     ]);
+    const doctors = doctorsResponse.items ?? [];
     console.log("scheduleLoader", { schedules, doctors, timeSlots, startDate, endDate });
     return { schedules, doctors, timeSlots, startDate, endDate };
   } catch (error) {
@@ -51,8 +52,8 @@ export interface DoctorPageData {
 export const doctorLoader: LoaderFunction =
   async (): Promise<DoctorPageData> => {
     try {
-      const doctors = await doctorApi.getDoctors();
-      return { doctors };
+      const doctorsResponse = await doctorApi.getDoctors();
+      return { doctors: doctorsResponse.items ?? [] };
     } catch {
       return { doctors: [] };
     }
@@ -66,11 +67,11 @@ export interface LeavePageData {
 export const leaveLoader: LoaderFunction =
   async (): Promise<LeavePageData> => {
     try {
-      const [doctors, leaves] = await Promise.all([
+      const [doctorsResponse, leaves] = await Promise.all([
         doctorApi.getDoctors(),
         doctorLeaveApi.getLeaves("2026-06-01", "2026-06-30"),
       ]);
-      return { doctors, leaves };
+      return { doctors: doctorsResponse.items ?? [], leaves };
     } catch {
       return { doctors: [], leaves: [] };
     }

@@ -25,3 +25,14 @@ export interface PagedDoctorResponse {
   pageSize: number;
   totalPages: number;
 }
+
+export interface DoctorQueryParams {
+  name?: string;
+  title?: string;
+  specialty?: string;
+  isActive?: boolean;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDirection?: "asc" | "desc";
+}
