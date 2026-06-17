@@ -15,6 +15,7 @@ import {
   Modal,
   Form,
   Select,
+  DatePicker,
 } from "antd";
 import {
   CalendarOutlined,
@@ -30,6 +31,10 @@ import type { TimeSlotDto } from "../../types/timeSlot";
 import { scheduleApi } from "../../api/scheduleApi";
 import { doctorApi } from "../../api/doctorApi";
 import { timeSlotApi } from "../../api/timeSlotApi";
+import dayjs, { type Dayjs } from "dayjs";
+import isoWeek from "dayjs/plugin/isoWeek";
+
+ dayjs.extend(isoWeek);
 
 const { Title, Text } = Typography;
 
@@ -63,6 +68,9 @@ interface SchedulePageData {
 
 const ScheduleCanvasPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedWeek, setSelectedWeek] = useState<Dayjs>(() =>
+    dayjs(searchParams.get("startDate") || "2026-06-15"),
+  );
   const [pageData, setPageData] = useState<SchedulePageData>({
     schedules: [],
     doctors: [],
@@ -88,57 +96,59 @@ const ScheduleCanvasPage: React.FC = () => {
     dateStr: string;
   } | null>(null);
 
+  const loadPageData = async (startDate: string, endDate: string) => {
+    setLoading(true);
+
+    try {
+      const [schedules, doctorsResponse, timeSlots] = await Promise.all([
+        scheduleApi.getSchedules(startDate, endDate),
+        doctorApi.getDoctors(),
+        timeSlotApi.getTimeSlots(),
+      ]);
+
+      setPageData({
+        schedules,
+        doctors: doctorsResponse.items ?? [],
+        timeSlots,
+        startDate,
+        endDate,
+      });
+    } catch (error) {
+      console.error(error);
+      setPageData({
+        schedules: [],
+        doctors: [],
+        timeSlots: [],
+        startDate,
+        endDate,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     const startDate = searchParams.get("startDate") || "2026-06-15";
-    const endDate = searchParams.get("endDate") || "2026-06-21";
+    const endDate =
+      searchParams.get("endDate") ||
+      dayjs(startDate).add(6, "day").format("YYYY-MM-DD");
 
-    let isMounted = true;
+    const timer = window.setTimeout(() => {
+      void loadPageData(startDate, endDate);
+    }, 0);
 
-    const loadPageData = async () => {
-      setLoading(true);
-
-      try {
-        const [schedules, doctorsResponse, timeSlots] = await Promise.all([
-          scheduleApi.getSchedules(startDate, endDate),
-          doctorApi.getDoctors(),
-          timeSlotApi.getTimeSlots(),
-        ]);
-
-        if (!isMounted) return;
-
-        setPageData({
-          schedules,
-          doctors: doctorsResponse.items ?? [],
-          timeSlots,
-          startDate,
-          endDate,
-        });
-      } catch (error) {
-        console.error(error);
-        if (!isMounted) return;
-
-        setPageData({
-          schedules: [],
-          doctors: [],
-          timeSlots: [],
-          startDate,
-          endDate,
-        });
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadPageData();
-
-    return () => {
-      isMounted = false;
-    };
+    return () => window.clearTimeout(timer);
   }, [searchParams]);
 
   // 💡 核心輔助演算法：根據「週一基準日」與「星期幾的偏移量」推算精準的 YYYY-MM-DD
+  const getWeekRange = (weekValue: Dayjs) => {
+    const monday = weekValue.isoWeekday(1);
+    const startDate = monday.format("YYYY-MM-DD");
+    const endDate = monday.add(6, "day").format("YYYY-MM-DD");
+
+    return { startDate, endDate };
+  };
+
   const getTargetDateStr = (
     startOfWeekStr: string,
     dayValue: number,
@@ -146,7 +156,12 @@ const ScheduleCanvasPage: React.FC = () => {
     const date = new Date(startOfWeekStr);
     const diff = dayValue - 1; // 週一偏移量為 0
     date.setDate(date.getDate() + diff);
-    return date.toISOString().split("T")[0];
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
   };
 
   const openEditModal = (schedule: ScheduleDto) => {
@@ -155,9 +170,16 @@ const ScheduleCanvasPage: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
+  const handleQueryClick = () => {
+    const { startDate, endDate } = getWeekRange(selectedWeek);
+    setSearchParams({ startDate, endDate });
+  };
+
   const handleGenerateClick = async () => {
+    const { startDate, endDate } = getWeekRange(selectedWeek);
     await scheduleApi.generateWeeklySchedule({ startOfWeek: startDate });
     message.success("✨ 演算法排班成功！正在更新畫布...");
+    await loadPageData(startDate, endDate);
     setSearchParams({ startDate, endDate });
   };
 
@@ -170,6 +192,7 @@ const ScheduleCanvasPage: React.FC = () => {
       onOk: async () => {
         await scheduleApi.deleteSchedule(id);
         message.success("該診次已成功取消");
+        await loadPageData(startDate, endDate);
         setSearchParams({ startDate, endDate });
       },
     });
@@ -183,6 +206,7 @@ const ScheduleCanvasPage: React.FC = () => {
     });
     message.success("班表負責醫師微調成功！");
     setIsEditModalOpen(false);
+    await loadPageData(startDate, endDate);
     setSearchParams({ startDate, endDate });
   };
 
@@ -197,6 +221,7 @@ const ScheduleCanvasPage: React.FC = () => {
     message.success("手動加開門診指派成功！");
     setIsAddModalOpen(false);
     addForm.resetFields();
+    await loadPageData(startDate, endDate);
     setSearchParams({ startDate, endDate });
   };
 
@@ -209,6 +234,8 @@ const ScheduleCanvasPage: React.FC = () => {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: 16,
+          flexWrap: "wrap",
         }}
       >
         <Title level={3} style={{ margin: 0 }}>
@@ -217,15 +244,29 @@ const ScheduleCanvasPage: React.FC = () => {
             ({startDate} 當週)
           </Text>
         </Title>
-        <Button
-          type="primary"
-          icon={<ThunderboltOutlined />}
-          size="large"
-          disabled={schedules.length > 0}
-          onClick={handleGenerateClick}
-        >
-          一鍵自動排班
-        </Button>
+        <Space>
+          <DatePicker
+            picker="week"
+            format="YYYY-MM-DD"
+            value={selectedWeek}
+            onChange={(value) => value && setSelectedWeek(value.isoWeekday(1))}
+            placeholder="選擇週一日期"
+            disabledDate={(current) => current?.isoWeekday() !== 1}
+            allowClear={false}
+          />
+          <Button type="primary" onClick={handleQueryClick}>
+            查詢排班
+          </Button>
+          <Button
+            type="primary"
+            icon={<ThunderboltOutlined />}
+            size="large"
+            disabled={schedules.length > 0}
+            onClick={handleGenerateClick}
+          >
+            一鍵自動排班
+          </Button>
+        </Space>
       </div>
 
       {schedules.length === 0 ? (
